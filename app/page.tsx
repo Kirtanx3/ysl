@@ -547,7 +547,7 @@ export default function Home() {
       {/* Private Chats Sidebar (collapsible on desktop & mobile) */}
       {HAS_SUPABASE && user && (
         <aside
-          className={`fixed inset-y-3 left-3 z-30 flex flex-col rounded-3xl border border-white/15 bg-[#1b232c]/88 shadow-2xl backdrop-blur-2xl transition-all duration-300 md:static md:my-4 ${
+          className={`fixed inset-y-3 left-3 z-30 flex max-h-[calc(100vh-1.5rem)] flex-col rounded-3xl border border-white/15 bg-[#1b232c]/88 shadow-2xl backdrop-blur-2xl transition-all duration-300 md:sticky md:top-4 md:my-4 md:h-[calc(100vh-2rem)] ${
             sidebarOpen
               ? "w-64 translate-x-0 opacity-100 md:ml-4"
               : "w-64 -translate-x-[120%] opacity-0 md:ml-0 md:w-0 md:translate-x-0 md:overflow-hidden md:border-0 md:p-0"
@@ -616,7 +616,7 @@ export default function Home() {
                     : "text-slate-300 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <span>💬</span>
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
                 <span className="truncate">All Chats</span>
               </button>
               {projects.map((proj) => (
@@ -630,7 +630,7 @@ export default function Home() {
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    <span>📁</span>
+                    <span className="text-[10px] text-slate-400">/</span>
                     <span className="truncate">{proj.name}</span>
                   </span>
                   <button
@@ -679,7 +679,7 @@ export default function Home() {
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       {chat.is_pinned && (
-                        <span className="shrink-0 text-[10px]">📌</span>
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
                       )}
                       <span className="truncate">{chat.title}</span>
                     </span>
@@ -687,10 +687,10 @@ export default function Home() {
                       <button
                         type="button"
                         onClick={(e) => togglePin(chat, e)}
-                        className="rounded p-0.5 text-[11px] text-slate-400 hover:text-sky-300"
+                        className="rounded px-1 py-0.5 text-[10px] text-slate-400 hover:text-sky-300"
                         title={chat.is_pinned ? "Unpin chat" : "Pin chat"}
                       >
-                        📌
+                        {chat.is_pinned ? "Unpin" : "Pin"}
                       </button>
                       <button
                         type="button"
@@ -860,6 +860,15 @@ export default function Home() {
             >
               {cardsFocused ? "Hide Models" : "Switch Model"}
             </button>
+            {HAS_SUPABASE && user && (
+              <button
+                type="button"
+                onClick={() => setAccountOpen(true)}
+                className="rounded-full border border-white/20 bg-[#1b232c]/85 px-3 py-1.5 text-[11px] font-medium text-slate-100 shadow-lg backdrop-blur-xl transition hover:border-white/40 hover:bg-[#1b232c]"
+              >
+                Account
+              </button>
+            )}
           </div>
         </div>
 
