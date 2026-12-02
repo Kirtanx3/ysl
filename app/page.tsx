@@ -16,7 +16,7 @@ interface ChatThread {
 }
 
 const MODELS = [
-  { id: "gemma-4-26b-a4b-it", label: "Gemma 4", tag: "24/7 Cloud" },
+  { id: "gemma-4-31b-it", label: "gemma-4-31b", tag: "24/7 Cloud" },
   { id: "kaggle-gpu", label: "Kaggle GPU", tag: "Hugging Face" },
 ];
 
@@ -60,6 +60,7 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [model, setModel] = useState(MODELS[0].id);
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [kaggleUrl, setKaggleUrl] = useState("");
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [kaggleStatus, setKaggleStatus] = useState<
@@ -503,29 +504,6 @@ export default function Home() {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex rounded-xl border border-zinc-800 bg-zinc-900/90 p-1">
-                {MODELS.map((m) => {
-                  const selected = model === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setModel(m.id)}
-                      disabled={isLoading}
-                      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                        selected
-                          ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm"
-                          : "text-zinc-400 hover:text-zinc-200"
-                      }`}
-                    >
-                      {m.id === "kaggle-gpu" && kaggleStatus === "online" && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      )}
-                      <span>{m.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
               {messages.length > 0 && !HAS_SUPABASE && (
                 <button
                   onClick={() => {
@@ -620,7 +598,7 @@ export default function Home() {
                 What can I help with?
               </h2>
               <p className="mt-2 max-w-md text-sm text-zinc-400">
-                Switch between 24/7 Gemma 4 or your Kaggle Cloud GPU anytime.
+                Switch between 24/7 gemma-4-31b or your Kaggle Cloud GPU anytime.
               </p>
 
               <div className="mt-8 grid w-full max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
@@ -702,23 +680,84 @@ export default function Home() {
         {/* Input Bar */}
         <footer className="sticky bottom-0 border-t border-zinc-800/60 bg-zinc-950/80 backdrop-blur-xl">
           <div className="mx-auto max-w-3xl px-4 py-3">
-            <div className="flex items-end gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-1.5 shadow-lg transition focus-within:border-indigo-500/60">
+            <div className="relative rounded-2xl border border-zinc-800 bg-zinc-900/80 p-2 shadow-lg transition focus-within:border-indigo-500/60">
               <textarea
                 rows={1}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Message YSL Cloud AI..."
-                className="max-h-40 min-h-[40px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 outline-none"
+                className="max-h-40 min-h-[40px] w-full resize-none bg-transparent px-2.5 py-1.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none"
               />
-              <button
-                onClick={() => sendMessage()}
-                disabled={isLoading || !input.trim()}
-                title="Send message"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-bold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                {isLoading ? "…" : "↑"}
-              </button>
+
+              <div className="mt-1 flex items-center justify-between px-1">
+                {/* Compact Model Picker inside Chat Bar */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => setModelMenuOpen((v) => !v)}
+                    className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800/80 hover:text-white"
+                  >
+                    {model === "kaggle-gpu" && (
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          kaggleStatus === "online"
+                            ? "bg-emerald-400"
+                            : "bg-amber-400"
+                        }`}
+                      />
+                    )}
+                    <span>
+                      {MODELS.find((m) => m.id === model)?.label ?? "gemma-4-31b"}
+                    </span>
+                    <span className="text-[10px] text-zinc-500">⌄</span>
+                  </button>
+
+                  {modelMenuOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-10"
+                        onClick={() => setModelMenuOpen(false)}
+                      />
+                      <div className="absolute bottom-full left-0 z-20 mb-2 w-52 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/95 p-1 shadow-xl backdrop-blur-xl">
+                        {MODELS.map((m) => {
+                          const selected = model === m.id;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => {
+                                setModel(m.id);
+                                setModelMenuOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${
+                                selected
+                                  ? "bg-indigo-600/20 text-indigo-200"
+                                  : "text-zinc-300 hover:bg-zinc-800"
+                              }`}
+                            >
+                              <span className="font-medium">{m.label}</span>
+                              <span className="text-[10px] text-zinc-500">
+                                {m.tag}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => sendMessage()}
+                  disabled={isLoading || !input.trim()}
+                  title="Send message"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-bold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  {isLoading ? "…" : "↑"}
+                </button>
+              </div>
             </div>
             <p className="mt-1.5 text-center text-[10px] text-zinc-500">
               Press Enter to send · Shift + Enter for new line

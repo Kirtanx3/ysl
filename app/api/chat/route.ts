@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { getAuthorizedUser } from "@/lib/auth";
 
 const ALLOWED_MODELS = new Set([
-  "gemma-4-26b-a4b-it",
+  "gemma-4-31b-it",
   "kaggle-gpu",
 ]);
 
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     const requestedModel =
       typeof body?.model === "string" && ALLOWED_MODELS.has(body.model)
         ? body.model
-        : "gemma-4-26b-a4b-it";
+        : "gemma-4-31b-it";
 
     if (messages.length === 0) {
       return Response.json(
@@ -126,10 +126,19 @@ export async function POST(req: NextRequest) {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       if (
-        requestedModel === "gemma-4-26b-a4b-it" &&
+        requestedModel === "gemma-4-31b-it" &&
         (msg.includes("503") || msg.includes("UNAVAILABLE"))
       ) {
-        responseStream = await generateWithModel("gemini-3.5-flash-lite");
+        try {
+          responseStream = await generateWithModel("gemma-4-26b-a4b-it");
+        } catch (err2: unknown) {
+          const msg2 = err2 instanceof Error ? err2.message : String(err2);
+          if (msg2.includes("503") || msg2.includes("UNAVAILABLE")) {
+            responseStream = await generateWithModel("gemini-3.5-flash-lite");
+          } else {
+            throw err2;
+          }
+        }
       } else {
         throw err;
       }
