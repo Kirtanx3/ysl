@@ -721,49 +721,74 @@ export default function Home() {
         {/* Bottom Floating Dark Frosted Response Card */}
         {(messages.length > 0 || error) && (
           <div className="mt-3 flex w-full max-w-2xl flex-1 flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#1b232c]/90 p-5 text-slate-100 shadow-2xl backdrop-blur-2xl">
-            <div className="flex-1 space-y-5 overflow-y-auto pr-1">
-              {messages.map((msg, i) => {
-                const isUser = msg.role === "user";
-                if (isUser) {
-                  return (
-                    <div key={i} className="border-b border-white/10 pb-3">
-                      <div className="text-base font-medium text-white">
-                        {msg.content}
-                      </div>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-slate-200">
-                          {activeModel.label}
-                        </span>
-                      </div>
-                    </div>
-                  );
+            <div ref={bottomRef} />
+            <div className="flex-1 space-y-6 overflow-y-auto pr-1">
+              {(() => {
+                const turns: {
+                  user?: Message;
+                  assistant?: Message;
+                  idx: number;
+                }[] = [];
+                for (let i = 0; i < messages.length; i++) {
+                  const m = messages[i];
+                  if (m.role === "user") {
+                    const next = messages[i + 1];
+                    if (next && next.role === "assistant") {
+                      turns.push({ user: m, assistant: next, idx: i + 1 });
+                      i++;
+                    } else {
+                      turns.push({ user: m, idx: i });
+                    }
+                  } else {
+                    turns.push({ assistant: m, idx: i });
+                  }
                 }
+                return turns.reverse().map((turn) => (
+                  <div
+                    key={turn.idx}
+                    className="space-y-3 border-b border-white/10 pb-5 last:border-b-0 last:pb-0"
+                  >
+                    {turn.user && (
+                      <div className="border-b border-white/10 pb-3">
+                        <div className="text-base font-medium text-white">
+                          {turn.user.content}
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-slate-200">
+                            {activeModel.label}
+                          </span>
+                        </div>
+                      </div>
+                    )}
 
-                return (
-                  <div key={i} className="group space-y-2">
-                    <div className="text-sm leading-relaxed whitespace-pre-wrap text-slate-200">
-                      {msg.content || (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-300" />
-                          Thinking...
-                        </span>
-                      )}
-                    </div>
-                    {msg.content && (
-                      <div className="flex items-center gap-3 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => copyMessage(msg.content, i)}
-                          className="text-[11px] text-slate-400 transition hover:text-white"
-                        >
-                          {copiedIndex === i ? "Copied ✓" : "Copy"}
-                        </button>
+                    {turn.assistant && (
+                      <div className="group space-y-2">
+                        <div className="text-sm leading-relaxed whitespace-pre-wrap text-slate-200">
+                          {turn.assistant.content || (
+                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-300" />
+                              Thinking...
+                            </span>
+                          )}
+                        </div>
+                        {turn.assistant.content && (
+                          <div className="flex items-center gap-3 pt-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyMessage(turn.assistant!.content, turn.idx)
+                              }
+                              className="text-[11px] text-slate-400 transition hover:text-white"
+                            >
+                              {copiedIndex === turn.idx ? "Copied ✓" : "Copy"}
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
-                );
-              })}
-              <div ref={bottomRef} />
+                ));
+              })()}
             </div>
 
             {error && (
