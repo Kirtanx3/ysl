@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextRequest } from "next/server";
+import { getAuthorizedUser } from "@/lib/auth";
 
 const ALLOWED_MODELS = new Set([
   "gemma-4-26b-a4b-it",
@@ -13,6 +14,16 @@ interface ChatMessage {
 
 export async function POST(req: NextRequest) {
   try {
+    if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      const user = await getAuthorizedUser();
+      if (!user) {
+        return Response.json(
+          { error: "Unauthorized. Please sign in with an allowed team account." },
+          { status: 401 }
+        );
+      }
+    }
+
     const body = await req.json();
     const messages: ChatMessage[] = Array.isArray(body?.messages)
       ? body.messages

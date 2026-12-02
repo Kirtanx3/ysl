@@ -1,6 +1,14 @@
 import { NextRequest } from "next/server";
+import { getAuthorizedUser } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    const user = await getAuthorizedUser();
+    if (!user) {
+      return Response.json({ online: false }, { status: 401 });
+    }
+  }
+
   const paramUrl = req.nextUrl.searchParams.get("url") || "";
   const rawUrl = paramUrl || process.env.KAGGLE_API_URL || "";
   const kaggleUrl = rawUrl.trim().replace(/\/+$/, "");
