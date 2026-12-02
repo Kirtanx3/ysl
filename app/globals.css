@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #09090b;
-  --foreground: #f4f4f5;
+  --background: #07090e;
+  --foreground: #f4f7fb;
 }
 
 @theme inline {
@@ -18,7 +18,18 @@ body {
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
 
-/* Subtle dark scrollbar */
+/* Minimal deep obsidian backdrop */
+.ice-sculpt-bg {
+  background-color: #07090e;
+  background-image: radial-gradient(
+    ellipse 80% 55% at 50% 0%,
+    rgba(24, 33, 52, 0.55) 0%,
+    rgba(10, 13, 20, 0.9) 55%,
+    #07090e 100%
+  );
+}
+
+/* Subtle glass scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -27,9 +38,24 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.35);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(161, 161, 170, 0.55);
+  background: rgba(255, 255, 255, 0.3);
+}
+
+@keyframes subtleGlow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: translateX(-50%) scale(1.04);
+  }
+}
+
+.animate-subtle-glow {
+  animation: subtleGlow 8s ease-in-out infinite;
 }

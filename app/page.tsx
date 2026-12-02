@@ -16,26 +16,27 @@ interface ChatThread {
 }
 
 const MODELS = [
-  { id: "gemma-4-31b-it", label: "gemma-4-31b", tag: "24/7 Cloud" },
-  { id: "kaggle-gpu", label: "Kaggle GPU", tag: "Hugging Face" },
+  {
+    id: "gemma-4-31b-it",
+    label: "Gemma-4-31b",
+    tag: "24/7 Cloud",
+    subtitle: "",
+    image: "/gemma-card.jpg",
+  },
+  {
+    id: "kaggle-gpu",
+    label: "Qwen-2.5-3b",
+    tag: "Hugging Face",
+    subtitle: "",
+    image: "/kaggle-card.jpg",
+  },
 ];
 
 const STARTERS = [
-  {
-    title: "Explain Cloud AI",
-    prompt: "Explain how cloud AI works in 3 simple sentences",
-    icon: "✨",
-  },
-  {
-    title: "Python Automation",
-    prompt: "Write a clean Python script to fetch and format weather data",
-    icon: "⚡",
-  },
-  {
-    title: "Project Ideas",
-    prompt: "Give me 5 creative web app ideas we can build with Gemma",
-    icon: "🚀",
-  },
+  "Summarize a complex topic like I'm 10",
+  "Help me debug or optimize a piece of code",
+  "Brainstorm 5 creative startup ideas",
+  "Write a concise, professional email",
 ];
 
 const HAS_SUPABASE = Boolean(
@@ -60,7 +61,7 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [model, setModel] = useState(MODELS[0].id);
-  const [modelMenuOpen, setModelMenuOpen] = useState(false);
+  const [cardsFocused, setCardsFocused] = useState(true);
   const [kaggleUrl, setKaggleUrl] = useState("");
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [kaggleStatus, setKaggleStatus] = useState<
@@ -68,6 +69,7 @@ export default function Home() {
   >("idle");
   const [kaggleModelName, setKaggleModelName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -143,6 +145,7 @@ export default function Home() {
     setActiveChatId(null);
     setMessages([]);
     setError(null);
+    setCardsFocused(true);
     setSidebarOpen(false);
   }
 
@@ -313,33 +316,28 @@ export default function Home() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-sm text-zinc-400">
-        <div className="flex items-center gap-2.5">
-          <span className="h-2.5 w-2.5 animate-ping rounded-full bg-indigo-500" />
-          <span>Loading YSL Cloud AI...</span>
-        </div>
+      <div className="ice-sculpt-bg flex min-h-screen items-center justify-center text-sm font-medium text-slate-200">
+        Loading YSL AI...
       </div>
     );
   }
 
   if (HAS_SUPABASE && !user) {
     return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-zinc-950 px-4 text-zinc-100">
-        <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-indigo-600/20 blur-3xl" />
-        <div className="relative w-full max-w-sm rounded-3xl border border-zinc-800/80 bg-zinc-900/60 p-8 text-center shadow-2xl backdrop-blur-xl">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-xl font-bold text-white shadow-lg shadow-indigo-500/25">
+      <div className="ice-sculpt-bg flex min-h-screen flex-col items-center justify-center px-4">
+        <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#1b232c]/90 p-7 text-center text-slate-100 shadow-2xl backdrop-blur-2xl">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-sm font-bold text-slate-900 shadow-md">
             AI
           </div>
-          <h1 className="mt-5 bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
-            YSL Cloud AI
+          <h1 className="mt-4 text-xl font-semibold tracking-tight text-white">
+            YSL AI
           </h1>
-          <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-            Private team workspace powered by Gemma 4 &amp; Kaggle Cloud GPUs.
-            Sign in with your authorized Google account.
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+            Private team workspace. Sign in with your authorized Google account.
           </p>
 
           {authError && (
-            <div className="mt-4 rounded-xl border border-red-900/60 bg-red-950/50 px-3 py-2 text-xs text-red-300">
+            <div className="mt-4 rounded-xl border border-red-400/30 bg-red-950/60 px-3 py-2 text-xs text-red-200">
               {authError}
             </div>
           )}
@@ -347,7 +345,7 @@ export default function Home() {
           <button
             type="button"
             onClick={signInWithGoogle}
-            className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-zinc-900 shadow-lg transition hover:bg-zinc-200 active:scale-[0.99]"
+            className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-slate-900 shadow-md transition hover:bg-slate-100"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24">
               <path
@@ -374,53 +372,63 @@ export default function Home() {
     );
   }
 
-  const userInitial = (user?.email?.[0] ?? "U").toUpperCase();
+  const userInitial = (user?.email?.[0] ?? "Y").toUpperCase();
+  const activeModel = MODELS.find((m) => m.id === model) ?? MODELS[0];
+  const isPromptActive = isFocused || input.trim().length > 0;
 
   return (
-    <div className="relative flex min-h-screen bg-zinc-950 text-zinc-100">
-      {/* Subtle Ambient Glow */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.14),transparent_70%)]" />
+    <div className="ice-sculpt-bg relative flex min-h-screen overflow-hidden text-slate-100">
+      {/* Minimal Smooth Ambient Glow */}
+      <div
+        className={`animate-subtle-glow pointer-events-none fixed -top-32 left-1/2 h-[420px] w-[760px] rounded-full blur-3xl transition-all duration-1000 ease-out ${
+          isLoading
+            ? "bg-sky-500/20 opacity-90"
+            : isPromptActive
+            ? "bg-indigo-500/15 opacity-75"
+            : "bg-slate-500/10 opacity-50"
+        }`}
+      />
 
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-20 bg-black/60 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-20 bg-slate-950/50 backdrop-blur-sm md:hidden"
         />
       )}
 
       {/* Private Chats Sidebar */}
       {HAS_SUPABASE && user && (
         <aside
-          className={`fixed inset-y-0 left-0 z-30 flex w-64 flex-col border-r border-zinc-800/80 bg-zinc-950/95 backdrop-blur-xl transition-transform md:static md:translate-x-0 ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full"
+          className={`fixed inset-y-3 left-3 z-30 flex w-64 flex-col rounded-3xl border border-white/15 bg-[#1b232c]/88 shadow-2xl backdrop-blur-2xl transition-transform md:static md:my-4 md:ml-4 md:translate-x-0 ${
+            sidebarOpen ? "translate-x-0" : "-translate-x-[120%]"
           }`}
         >
-          <div className="flex items-center justify-between border-b border-zinc-800/80 p-3">
+          <div className="flex items-center justify-between border-b border-white/10 p-3.5">
             <button
               type="button"
               onClick={startNewChat}
-              className="flex flex-1 items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-left text-xs font-medium text-indigo-200 transition hover:border-indigo-500/50 hover:bg-indigo-500/20"
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100"
             >
-              <span className="text-sm leading-none">+</span>
+              <span>+</span>
               <span>New Chat</span>
             </button>
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              className="ml-2 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-zinc-200 md:hidden"
+              className="ml-2 rounded-xl px-2 py-1 text-xs text-slate-400 hover:text-white md:hidden"
             >
               ✕
             </button>
           </div>
 
-          <div className="px-3 pt-3 pb-1 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
-            Your Private Chats
+          <div className="px-4 pt-3 pb-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+            Private Chats
           </div>
 
-          <div className="flex-1 overflow-y-auto px-2 pb-2">
+          <div className="flex-1 overflow-y-auto px-2.5 pb-2">
             {chats.length === 0 ? (
-              <p className="px-2 py-6 text-center text-xs text-zinc-500">
+              <p className="px-2 py-6 text-center text-xs text-slate-400">
                 No conversations yet
               </p>
             ) : (
@@ -431,17 +439,17 @@ export default function Home() {
                     <div
                       key={chat.id}
                       onClick={() => selectChat(chat.id)}
-                      className={`group flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
+                      className={`group flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs transition ${
                         isActive
-                          ? "border border-zinc-700/80 bg-zinc-800/80 text-white shadow-sm"
-                          : "border border-transparent text-zinc-400 hover:bg-zinc-900/80 hover:text-zinc-200"
+                          ? "bg-white/15 font-medium text-white"
+                          : "text-slate-300 hover:bg-white/10 hover:text-white"
                       }`}
                     >
                       <span className="truncate">{chat.title}</span>
                       <button
                         type="button"
                         onClick={(e) => deleteChat(chat.id, e)}
-                        className="ml-2 hidden shrink-0 rounded p-0.5 text-zinc-500 transition hover:bg-zinc-700 hover:text-red-400 group-hover:inline-flex"
+                        className="ml-2 hidden shrink-0 rounded p-0.5 text-slate-400 hover:text-red-300 group-hover:inline-flex"
                         title="Delete chat"
                       >
                         ✕
@@ -453,19 +461,19 @@ export default function Home() {
             )}
           </div>
 
-          <div className="border-t border-zinc-800/80 p-3">
+          <div className="border-t border-white/10 p-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-semibold text-white">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-900">
                 {userInitial}
               </div>
-              <p className="min-w-0 flex-1 truncate text-xs text-zinc-300">
+              <p className="min-w-0 flex-1 truncate text-xs text-slate-300">
                 {user.email}
               </p>
             </div>
             <button
               type="button"
               onClick={signOut}
-              className="mt-2.5 w-full rounded-xl border border-zinc-800 bg-zinc-900/50 py-1.5 text-xs text-zinc-400 transition hover:border-zinc-700 hover:bg-zinc-900 hover:text-zinc-200"
+              className="mt-2.5 w-full rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs text-slate-300 transition hover:bg-white/15 hover:text-white"
             >
               Sign out
             </button>
@@ -473,297 +481,299 @@ export default function Home() {
         </aside>
       )}
 
-      {/* Main Column */}
-      <div className="relative flex min-w-0 flex-1 flex-col">
-        {/* Header */}
-        <header className="sticky top-0 z-10 border-b border-zinc-800/80 bg-zinc-950/75 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              {HAS_SUPABASE && user && (
-                <button
-                  type="button"
-                  onClick={() => setSidebarOpen(true)}
-                  className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2.5 py-1.5 text-xs text-zinc-300 md:hidden"
-                >
-                  ☰
-                </button>
-              )}
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-xs font-bold text-white shadow-md shadow-indigo-500/20">
+      {/* Main Centered Stage */}
+      <div className="relative flex min-w-0 flex-1 flex-col items-center px-4 py-4 md:py-6">
+        {/* Top Floating Pill Header */}
+        <div className="mb-4 flex w-full max-w-2xl items-center justify-between">
+          <div className="flex items-center gap-2">
+            {HAS_SUPABASE && user && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                className="rounded-full border border-white/20 bg-[#1b232c]/80 px-3 py-1.5 text-xs text-white backdrop-blur-xl md:hidden"
+              >
+                ☰
+              </button>
+            )}
+            <div className="flex items-center gap-2 rounded-full border border-white/20 bg-[#1b232c]/85 px-3.5 py-1.5 shadow-lg backdrop-blur-xl">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-[10px] font-bold text-slate-900">
                 AI
-              </div>
-              <div>
-                <h1 className="text-sm font-semibold tracking-tight text-zinc-100">
-                  YSL Cloud AI
-                </h1>
-                <p className="text-[11px] text-zinc-400">
-                  {model === "kaggle-gpu"
-                    ? "Kaggle Cloud GPU"
-                    : "Google AI Studio"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {messages.length > 0 && !HAS_SUPABASE && (
-                <button
-                  onClick={() => {
-                    setMessages([]);
-                    setError(null);
-                  }}
-                  disabled={isLoading}
-                  className="rounded-xl border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-200"
-                >
-                  Clear
-                </button>
-              )}
+              </span>
+              <span className="text-xs font-semibold text-white">
+                YSL AI
+              </span>
             </div>
           </div>
 
-          {model === "kaggle-gpu" && (
-            <div className="border-t border-zinc-800/60 bg-zinc-900/40">
-              <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
-                <div className="flex items-center gap-2">
-                  {kaggleStatus === "checking" && (
-                    <span className="flex items-center gap-1.5 text-zinc-400">
-                      <span className="h-2 w-2 animate-pulse rounded-full bg-zinc-400" />
-                      Checking Kaggle GPU server...
-                    </span>
-                  )}
-                  {kaggleStatus === "online" && (
-                    <span className="flex items-center gap-1.5 text-emerald-400">
-                      <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                      Server is online
-                      {kaggleModelName ? ` · ${kaggleModelName}` : ""}
-                    </span>
-                  )}
-                  {kaggleStatus === "offline" && (
-                    <span className="flex items-center gap-1.5 text-amber-400">
-                      <span className="h-2 w-2 rounded-full bg-amber-400" />
-                      Server is offline
-                    </span>
-                  )}
-                </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCardsFocused((v) => !v)}
+              className="rounded-full border border-white/20 bg-[#1b232c]/85 px-3.5 py-1.5 text-[11px] font-medium text-slate-100 shadow-lg backdrop-blur-xl transition hover:border-white/40 hover:bg-[#1b232c]"
+            >
+              {cardsFocused ? "Hide Models" : "Switch Model"}
+            </button>
+          </div>
+        </div>
 
-                <div className="flex items-center gap-2">
+        {/* Centered Stage Wrapper */}
+        <div
+          className={`flex w-full max-w-2xl flex-1 flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            messages.length === 0 ? "justify-center pb-12" : "justify-start"
+          }`}
+        >
+          {/* Floating 3D Model Cards (smoothly pop up on Switch Model, collapse & blur away when selected) */}
+          <div
+            className={`w-full overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              cardsFocused
+                ? "mb-6 max-h-[360px] translate-y-0 scale-100 opacity-100 blur-0"
+                : "pointer-events-none mb-0 max-h-0 -translate-y-6 scale-90 opacity-0 blur-[4px]"
+            }`}
+          >
+            <div className="flex items-center justify-center gap-5 py-3">
+              {MODELS.map((m, idx) => {
+                const isSelected = model === m.id;
+                const tilt = idx === 0 ? "-rotate-3" : "rotate-3";
+                return (
                   <button
+                    key={m.id}
                     type="button"
-                    onClick={() => checkKaggleStatus()}
-                    className="rounded-lg border border-zinc-700/80 px-2 py-0.5 text-zinc-300 transition hover:bg-zinc-800"
-                  >
-                    Retry
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowUrlInput((v) => !v)}
-                    className="text-zinc-400 transition hover:text-zinc-200"
-                  >
-                    {showUrlInput ? "Hide URL" : "Custom URL"}
-                  </button>
-                </div>
-              </div>
-
-              {showUrlInput && (
-                <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 pb-2.5 text-xs">
-                  <input
-                    type="url"
-                    value={kaggleUrl}
-                    onChange={(e) => {
-                      setKaggleUrl(e.target.value);
-                      localStorage.setItem("ysl_kaggle_url", e.target.value);
+                    onClick={() => {
+                      setModel(m.id);
+                      setCardsFocused(false);
                     }}
-                    placeholder="Optional: paste new https://... URL"
-                    className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-indigo-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => checkKaggleStatus(kaggleUrl)}
-                    className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white transition hover:bg-indigo-500"
+                    className={`group relative w-44 overflow-hidden rounded-2xl border bg-[#121923] text-left shadow-2xl transition-all duration-300 sm:w-48 ${tilt} ${
+                      isSelected
+                        ? "border-sky-300/70 ring-2 ring-sky-400/40"
+                        : "border-white/15 hover:border-white/40"
+                    } ${
+                      cardsFocused
+                        ? "hover:-translate-y-2 hover:rotate-0 hover:scale-105"
+                        : ""
+                    }`}
                   >
-                    Connect
+                    <div className="relative h-44 w-full overflow-hidden sm:h-48">
+                      <img
+                        src={m.image}
+                        alt={m.label}
+                        className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#121923] via-[#121923]/70 to-transparent" />
+                    </div>
+                    <div className="px-3.5 pb-3.5 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-white">
+                          {m.label}
+                        </span>
+                        {isSelected && (
+                          <span className="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)]" />
+                        )}
+                      </div>
+                      {m.subtitle && (
+                        <p className="mt-0.5 text-[11px] text-slate-400">
+                          {m.subtitle}
+                        </p>
+                      )}
+                    </div>
                   </button>
-                </div>
-              )}
+                );
+              })}
             </div>
-          )}
-        </header>
+          </div>
 
-        {/* Chat Area */}
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6">
-          {messages.length === 0 ? (
-            <div className="my-auto flex flex-col items-center py-8 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-lg font-bold text-white shadow-xl shadow-indigo-500/20">
-                AI
-              </div>
-              <h2 className="mt-5 bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-3xl font-bold tracking-tight text-transparent">
-                What can I help with?
-              </h2>
-              <p className="mt-2 max-w-md text-sm text-zinc-400">
-                Switch between 24/7 gemma-4-31b or your Kaggle Cloud GPU anytime.
-              </p>
-
-              <div className="mt-8 grid w-full max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
-                {STARTERS.map((item) => (
+          {/* Chat Stage (glides up to center when cards are closed, glides down when Switch Model is clicked) */}
+          <div
+            className={`flex w-full flex-col items-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              cardsFocused ? "translate-y-3" : "translate-y-0"
+            }`}
+          >
+            {/* Starter Suggestion Pills (when empty & model selected) */}
+            {messages.length === 0 && (
+              <div
+                className={`mb-3 flex w-full flex-wrap justify-center gap-2 transition-all duration-500 ${
+                  cardsFocused
+                    ? "opacity-55"
+                    : "opacity-100"
+                }`}
+              >
+                {STARTERS.map((prompt) => (
                   <button
-                    key={item.title}
-                    onClick={() => sendMessage(item.prompt)}
-                    className="group flex flex-col items-start rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-4 text-left transition hover:-translate-y-0.5 hover:border-indigo-500/40 hover:bg-zinc-900"
+                    key={prompt}
+                    onClick={() => {
+                      setCardsFocused(false);
+                      sendMessage(prompt);
+                    }}
+                    className="rounded-full border border-white/20 bg-[#1b232c]/75 px-3.5 py-1.5 text-xs text-slate-100 shadow-md backdrop-blur-xl transition hover:bg-[#1b232c]"
                   >
-                    <span className="text-lg">{item.icon}</span>
-                    <span className="mt-2 text-xs font-semibold text-zinc-200 group-hover:text-white">
-                      {item.title}
-                    </span>
-                    <span className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-400">
-                      {item.prompt}
-                    </span>
+                    {prompt}
                   </button>
                 ))}
               </div>
+            )}
+
+            {/* Top Floating Card: Dark Frosted Prompt Box */}
+            <div className="relative z-10 w-full rounded-3xl border border-white/10 bg-[#121822]/85 p-2 shadow-2xl backdrop-blur-2xl">
+          <div className="rounded-2xl border border-white/10 bg-[#0b0f17]/95 p-3 text-slate-100 shadow-inner">
+            <textarea
+              rows={2}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onFocus={() => setIsFocused(true)}
+              onBlur={() => setIsFocused(false)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask anything..."
+              className="max-h-36 min-h-[52px] w-full resize-none bg-transparent px-1 text-sm text-slate-100 placeholder-slate-500 outline-none"
+            />
+            <div className="mt-1 flex items-center justify-between">
+              {/* Static Active Model Indicator */}
+              <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-slate-200">
+                {model === "kaggle-gpu" && (
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      kaggleStatus === "online"
+                        ? "bg-emerald-400"
+                        : "bg-amber-400"
+                    }`}
+                  />
+                )}
+                <span>{activeModel.label}</span>
+              </div>
+
+              <button
+                onClick={() => sendMessage()}
+                disabled={isLoading || !input.trim()}
+                title="Send message"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-slate-950 shadow-sm transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                {isLoading ? "…" : "↑"}
+              </button>
             </div>
-          ) : (
-            <div className="flex flex-col gap-5">
+          </div>
+
+          {/* Tray Footer (shown for Kaggle GPU status) */}
+          {model === "kaggle-gpu" && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 pt-2 pb-1 text-xs text-slate-300">
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white">
+                  {activeModel.label}
+                </span>
+                <span className="flex items-center gap-1.5 text-[11px]">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      kaggleStatus === "online"
+                        ? "bg-emerald-400"
+                        : kaggleStatus === "checking"
+                        ? "animate-pulse bg-slate-300"
+                        : "bg-amber-400"
+                    }`}
+                  />
+                  {kaggleStatus === "checking"
+                    ? "Checking server..."
+                    : kaggleStatus === "online"
+                    ? `Server online${kaggleModelName ? ` · ${kaggleModelName}` : ""}`
+                    : "Server is offline"}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => checkKaggleStatus()}
+                  className="rounded-full bg-white/10 px-2.5 py-0.5 text-slate-200 transition hover:bg-white/20"
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowUrlInput((v) => !v)}
+                  className="text-slate-300 hover:text-white"
+                >
+                  {showUrlInput ? "Hide URL" : "Custom URL"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {model === "kaggle-gpu" && showUrlInput && (
+            <div className="flex items-center gap-2 px-2 pt-1.5 pb-1 text-xs">
+              <input
+                type="url"
+                value={kaggleUrl}
+                onChange={(e) => {
+                  setKaggleUrl(e.target.value);
+                  localStorage.setItem("ysl_kaggle_url", e.target.value);
+                }}
+                placeholder="Optional: paste https://... URL"
+                className="flex-1 rounded-xl border border-white/15 bg-slate-950/60 px-3 py-1.5 text-xs text-white placeholder-slate-400 outline-none focus:border-white/40"
+              />
+              <button
+                type="button"
+                onClick={() => checkKaggleStatus(kaggleUrl)}
+                className="rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100"
+              >
+                Connect
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Floating Dark Frosted Response Card */}
+        {(messages.length > 0 || error) && (
+          <div className="mt-3 flex w-full max-w-2xl flex-1 flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#1b232c]/90 p-5 text-slate-100 shadow-2xl backdrop-blur-2xl">
+            <div className="flex-1 space-y-5 overflow-y-auto pr-1">
               {messages.map((msg, i) => {
                 const isUser = msg.role === "user";
-                return (
-                  <div
-                    key={i}
-                    className={`flex gap-3 ${
-                      isUser ? "justify-end" : "justify-start"
-                    }`}
-                  >
-                    {!isUser && (
-                      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-[10px] font-bold text-white shadow-sm">
-                        AI
+                if (isUser) {
+                  return (
+                    <div key={i} className="border-b border-white/10 pb-3">
+                      <div className="text-base font-medium text-white">
+                        {msg.content}
                       </div>
-                    )}
-                    <div
-                      className={`group relative max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
-                        isUser
-                          ? "bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-950/40"
-                          : "border border-zinc-800/80 bg-zinc-900/70 text-zinc-100"
-                      }`}
-                    >
-                      {msg.content ? (
-                        <>
-                          {msg.content}
-                          {!isUser && (
-                            <button
-                              type="button"
-                              onClick={() => copyMessage(msg.content, i)}
-                              className="mt-2 block text-[11px] text-zinc-500 opacity-0 transition group-hover:opacity-100 hover:text-zinc-300"
-                            >
-                              {copiedIndex === i ? "Copied ✓" : "Copy"}
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        <div className="flex items-center gap-1.5 py-1">
-                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.3s]" />
-                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.15s]" />
-                          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400" />
-                        </div>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-slate-200">
+                          {activeModel.label}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={i} className="group space-y-2">
+                    <div className="text-sm leading-relaxed whitespace-pre-wrap text-slate-200">
+                      {msg.content || (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-300" />
+                          Thinking...
+                        </span>
                       )}
                     </div>
+                    {msg.content && (
+                      <div className="flex items-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => copyMessage(msg.content, i)}
+                          className="text-[11px] text-slate-400 transition hover:text-white"
+                        >
+                          {copiedIndex === i ? "Copied ✓" : "Copy"}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
               <div ref={bottomRef} />
             </div>
-          )}
 
-          {error && (
-            <div className="mt-4 rounded-2xl border border-red-900/60 bg-red-950/40 px-4 py-3 text-xs text-red-300">
-              <strong>Error:</strong> {error}
-            </div>
-          )}
-        </main>
-
-        {/* Input Bar */}
-        <footer className="sticky bottom-0 border-t border-zinc-800/60 bg-zinc-950/80 backdrop-blur-xl">
-          <div className="mx-auto max-w-3xl px-4 py-3">
-            <div className="relative rounded-2xl border border-zinc-800 bg-zinc-900/80 p-2 shadow-lg transition focus-within:border-indigo-500/60">
-              <textarea
-                rows={1}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Message YSL Cloud AI..."
-                className="max-h-40 min-h-[40px] w-full resize-none bg-transparent px-2.5 py-1.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none"
-              />
-
-              <div className="mt-1 flex items-center justify-between px-1">
-                {/* Compact Model Picker inside Chat Bar */}
-                <div className="relative">
-                  <button
-                    type="button"
-                    disabled={isLoading}
-                    onClick={() => setModelMenuOpen((v) => !v)}
-                    className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800/80 hover:text-white"
-                  >
-                    {model === "kaggle-gpu" && (
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          kaggleStatus === "online"
-                            ? "bg-emerald-400"
-                            : "bg-amber-400"
-                        }`}
-                      />
-                    )}
-                    <span>
-                      {MODELS.find((m) => m.id === model)?.label ?? "gemma-4-31b"}
-                    </span>
-                    <span className="text-[10px] text-zinc-500">⌄</span>
-                  </button>
-
-                  {modelMenuOpen && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-10"
-                        onClick={() => setModelMenuOpen(false)}
-                      />
-                      <div className="absolute bottom-full left-0 z-20 mb-2 w-52 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/95 p-1 shadow-xl backdrop-blur-xl">
-                        {MODELS.map((m) => {
-                          const selected = model === m.id;
-                          return (
-                            <button
-                              key={m.id}
-                              type="button"
-                              onClick={() => {
-                                setModel(m.id);
-                                setModelMenuOpen(false);
-                              }}
-                              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${
-                                selected
-                                  ? "bg-indigo-600/20 text-indigo-200"
-                                  : "text-zinc-300 hover:bg-zinc-800"
-                              }`}
-                            >
-                              <span className="font-medium">{m.label}</span>
-                              <span className="text-[10px] text-zinc-500">
-                                {m.tag}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                <button
-                  onClick={() => sendMessage()}
-                  disabled={isLoading || !input.trim()}
-                  title="Send message"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-bold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  {isLoading ? "…" : "↑"}
-                </button>
+            {error && (
+              <div className="mt-3 rounded-2xl border border-red-400/30 bg-red-950/60 px-4 py-2.5 text-xs text-red-200">
+                <strong>Error:</strong> {error}
               </div>
-            </div>
-            <p className="mt-1.5 text-center text-[10px] text-zinc-500">
-              Press Enter to send · Shift + Enter for new line
-            </p>
+            )}
           </div>
-        </footer>
+        )}
+          </div>
+        </div>
       </div>
     </div>
   );

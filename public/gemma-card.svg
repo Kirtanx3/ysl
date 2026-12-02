@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 360" fill="none">
+  <defs>
+    <radialGradient id="bgG" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#312e81"/>
+      <stop offset="55%" stop-color="#171936"/>
+      <stop offset="100%" stop-color="#0b0e1f"/>
+    </radialGradient>
+    <radialGradient id="auraG" cx="50%" cy="45%" r="45%">
+      <stop offset="0%" stop-color="#818cf8" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bodyG" cx="38%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#e0e7ff"/>
+      <stop offset="45%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#4338ca"/>
+    </radialGradient>
+    <radialGradient id="haloG" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </radialGradient>
+  </defs>
+  <rect width="320" height="360" fill="url(#bgG)"/>
+  <circle cx="160" cy="175" r="130" fill="url(#auraG)"/>
+  <!-- Floating halo -->
+  <ellipse cx="160" cy="82" rx="40" ry="10" stroke="url(#haloG)" stroke-width="5" opacity="0.95"/>
+  <!-- Cute 3D Spirit Body -->
+  <ellipse cx="160" cy="285" rx="52" ry="12" fill="#000" opacity="0.35"/>
+  <path d="M106 185 C106 128 130 105 160 105 C190 105 214 128 214 185 L214 238 C214 258 198 268 182 268 L138 268 C122 268 106 258 106 238 Z" fill="url(#bodyG)"/>
+  <!-- Little arms -->
+  <ellipse cx="98" cy="196" rx="16" ry="12" transform="rotate(-25 98 196)" fill="#a5b4fc"/>
+  <ellipse cx="222" cy="196" rx="16" ry="12" transform="rotate(25 222 196)" fill="#6366f1"/>
+  <!-- Eyes & smile -->
+  <circle cx="142" cy="166" r="7" fill="#0f172a"/>
+  <circle cx="140" cy="164" r="2.2" fill="#fff"/>
+  <circle cx="178" cy="166" r="7" fill="#0f172a"/>
+  <circle cx="176" cy="164" r="2.2" fill="#fff"/>
+  <path d="M150 180 Q160 190 170 180" stroke="#0f172a" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <!-- Sparkles -->
+  <circle cx="72" cy="120" r="3" fill="#c7d2fe" opacity="0.8"/>
+  <circle cx="248" cy="135" r="4" fill="#fde68a" opacity="0.85"/>
+  <circle cx="235" cy="248" r="2.5" fill="#a5b4fc" opacity="0.7"/>
+</svg>
