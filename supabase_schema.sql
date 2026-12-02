@@ -31,3 +31,7 @@ create policy "Users manage own messages"
   on public.messages for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+grant usage on schema public to authenticated;
+grant all on table public.chats to authenticated;
+grant all on table public.messages to authenticated;

@@ -116,11 +116,11 @@ threading.Thread(
 time.sleep(2)
 
 if NGROK_AUTHTOKEN.strip():
-    from pyngrok import conf, process
+    from pyngrok import conf, ngrok
 
     pyngrok_config = conf.get_default()
     if not os.path.exists(pyngrok_config.ngrok_path):
-        process.install_ngrok(pyngrok_config)
+        ngrok.install_ngrok(pyngrok_config)
     ngrok_bin = pyngrok_config.ngrok_path
     domain = NGROK_DOMAIN.strip().removeprefix("https://").removeprefix("http://").strip("/")
     cmd = [ngrok_bin, "http", str(PORT), "--log", "stdout"]
