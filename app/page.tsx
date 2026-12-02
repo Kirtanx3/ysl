@@ -208,8 +208,9 @@ export default function Home() {
   }, [model, user]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isLoading]);
+    if (messages.length === 0) return;
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messages.length]);
 
   function copyMessage(text: string, idx: number) {
     navigator.clipboard.writeText(text);
