@@ -93,19 +93,36 @@ export async function POST(req: NextRequest) {
       parts: [{ text: m.content }],
     }));
 
-    const isGemini = requestedModel.startsWith("gemini-");
-    const responseStream = await ai.models.generateContentStream({
-      model: requestedModel,
-      contents,
-      ...(isGemini
-        ? {
-            config: {
-              systemInstruction:
-                "You are a helpful, concise AI assistant running on the cloud.",
-            },
-          }
-        : {}),
-    });
+    const generateWithModel = (modelId: string) => {
+      const isGemini = modelId.startsWith("gemini-");
+      return ai.models.generateContentStream({
+        model: modelId,
+        contents,
+        ...(isGemini
+          ? {
+              config: {
+                systemInstruction:
+                  "You are a helpful, concise AI assistant running on the cloud.",
+              },
+            }
+          : {}),
+      });
+    };
+
+    let responseStream;
+    try {
+      responseStream = await generateWithModel(requestedModel);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (
+        requestedModel === "gemma-4-26b-a4b-it" &&
+        (msg.includes("503") || msg.includes("UNAVAILABLE"))
+      ) {
+        responseStream = await generateWithModel("gemini-3.5-flash-lite");
+      } else {
+        throw err;
+      }
+    }
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
