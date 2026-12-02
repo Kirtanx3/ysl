@@ -13,6 +13,13 @@ interface ChatThread {
   id: string;
   title: string;
   updated_at: string;
+  is_pinned?: boolean;
+  project_id?: string | null;
+}
+
+interface Project {
+  id: string;
+  name: string;
 }
 
 const MODELS = [
@@ -55,8 +62,13 @@ export default function Home() {
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [chats, setChats] = useState<ChatThread[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [newProjectName, setNewProjectName] = useState("");
+  const [showNewProject, setShowNewProject] = useState(false);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -109,19 +121,62 @@ export default function Home() {
 
   async function loadChats() {
     if (!supabase || !user) return;
-    const { data } = await supabase
+    const { data, error: fullErr } = await supabase
+      .from("chats")
+      .select("id, title, updated_at, is_pinned, project_id")
+      .order("updated_at", { ascending: false });
+
+    if (!fullErr && data) {
+      setChats(data);
+      return;
+    }
+
+    const { data: basic } = await supabase
       .from("chats")
       .select("id, title, updated_at")
       .order("updated_at", { ascending: false });
-    if (data) setChats(data);
+    if (basic) {
+      const pinnedIds: string[] = JSON.parse(
+        localStorage.getItem(`ysl_pins_${user.id}`) || "[]"
+      );
+      const projMap: Record<string, string> = JSON.parse(
+        localStorage.getItem(`ysl_chat_proj_${user.id}`) || "{}"
+      );
+      setChats(
+        basic.map((c) => ({
+          ...c,
+          is_pinned: pinnedIds.includes(c.id),
+          project_id: projMap[c.id] ?? null,
+        }))
+      );
+    }
+  }
+
+  async function loadProjects() {
+    if (!supabase || !user) return;
+    const { data, error: projErr } = await supabase
+      .from("projects")
+      .select("id, name")
+      .order("created_at", { ascending: true });
+    if (!projErr && data) {
+      setProjects(data);
+    } else {
+      const local = JSON.parse(
+        localStorage.getItem(`ysl_projects_${user.id}`) || "[]"
+      );
+      setProjects(local);
+    }
   }
 
   useEffect(() => {
     if (user) {
       loadChats();
+      loadProjects();
     } else {
       setChats([]);
+      setProjects([]);
       setActiveChatId(null);
+      setActiveProjectId(null);
       setMessages([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,7 +186,7 @@ export default function Home() {
     if (!supabase || isLoading) return;
     setActiveChatId(chatId);
     setError(null);
-    setSidebarOpen(false);
+    if (window.innerWidth < 768) setSidebarOpen(false);
     const { data } = await supabase
       .from("messages")
       .select("role, content")
@@ -146,7 +201,71 @@ export default function Home() {
     setMessages([]);
     setError(null);
     setCardsFocused(true);
-    setSidebarOpen(false);
+    if (window.innerWidth < 768) setSidebarOpen(false);
+  }
+
+  async function togglePin(chat: ChatThread, e: React.MouseEvent) {
+    e.stopPropagation();
+    if (!user) return;
+    const nextPinned = !chat.is_pinned;
+    setChats((prev) =>
+      prev.map((c) => (c.id === chat.id ? { ...c, is_pinned: nextPinned } : c))
+    );
+    const pinnedIds: string[] = JSON.parse(
+      localStorage.getItem(`ysl_pins_${user.id}`) || "[]"
+    );
+    const updatedIds = nextPinned
+      ? Array.from(new Set([...pinnedIds, chat.id]))
+      : pinnedIds.filter((id) => id !== chat.id);
+    localStorage.setItem(`ysl_pins_${user.id}`, JSON.stringify(updatedIds));
+    if (supabase) {
+      await supabase
+        .from("chats")
+        .update({ is_pinned: nextPinned })
+        .eq("id", chat.id);
+    }
+  }
+
+  async function createProject(e: React.FormEvent) {
+    e.preventDefault();
+    const name = newProjectName.trim();
+    if (!name || !user) return;
+    setNewProjectName("");
+    setShowNewProject(false);
+    if (supabase) {
+      const { data, error: err } = await supabase
+        .from("projects")
+        .insert({ name })
+        .select("id, name")
+        .single();
+      if (!err && data) {
+        setProjects((prev) => [...prev, data]);
+        setActiveProjectId(data.id);
+        return;
+      }
+    }
+    const localProj = { id: crypto.randomUUID(), name };
+    const next = [...projects, localProj];
+    setProjects(next);
+    setActiveProjectId(localProj.id);
+    localStorage.setItem(`ysl_projects_${user.id}`, JSON.stringify(next));
+  }
+
+  async function deleteProject(projectId: string, e: React.MouseEvent) {
+    e.stopPropagation();
+    if (!user) return;
+    const next = projects.filter((p) => p.id !== projectId);
+    setProjects(next);
+    if (activeProjectId === projectId) setActiveProjectId(null);
+    setChats((prev) =>
+      prev.map((c) =>
+        c.project_id === projectId ? { ...c, project_id: null } : c
+      )
+    );
+    localStorage.setItem(`ysl_projects_${user.id}`, JSON.stringify(next));
+    if (supabase) {
+      await supabase.from("projects").delete().eq("id", projectId);
+    }
   }
 
   async function deleteChat(chatId: string, e: React.MouseEvent) {
@@ -234,15 +353,42 @@ export default function Home() {
       if (supabase && user) {
         if (!currentChatId) {
           const title = content.slice(0, 48) || "New Chat";
-          const { data: newChat, error: chatErr } = await supabase
+          const insertPayload: { title: string; project_id?: string } =
+            activeProjectId ? { title, project_id: activeProjectId } : { title };
+          let { data: newChat, error: chatErr } = await supabase
             .from("chats")
-            .insert({ title })
+            .insert(insertPayload)
             .select("id, title, updated_at")
             .single();
-          if (chatErr) throw new Error(chatErr.message);
-          currentChatId = newChat.id;
-          setActiveChatId(newChat.id);
-          setChats((prev) => [newChat, ...prev]);
+          if (chatErr && activeProjectId) {
+            const retry = await supabase
+              .from("chats")
+              .insert({ title })
+              .select("id, title, updated_at")
+              .single();
+            newChat = retry.data;
+            chatErr = retry.error;
+          }
+          if (chatErr || !newChat)
+            throw new Error(chatErr?.message || "Failed to create chat");
+          const created: ChatThread = {
+            ...newChat,
+            project_id: activeProjectId,
+            is_pinned: false,
+          };
+          if (activeProjectId) {
+            const projMap = JSON.parse(
+              localStorage.getItem(`ysl_chat_proj_${user.id}`) || "{}"
+            );
+            projMap[created.id] = activeProjectId;
+            localStorage.setItem(
+              `ysl_chat_proj_${user.id}`,
+              JSON.stringify(projMap)
+            );
+          }
+          currentChatId = created.id;
+          setActiveChatId(created.id);
+          setChats((prev) => [created, ...prev]);
         }
 
         await supabase.from("messages").insert({
@@ -398,11 +544,13 @@ export default function Home() {
         />
       )}
 
-      {/* Private Chats Sidebar */}
+      {/* Private Chats Sidebar (collapsible on desktop & mobile) */}
       {HAS_SUPABASE && user && (
         <aside
-          className={`fixed inset-y-3 left-3 z-30 flex w-64 flex-col rounded-3xl border border-white/15 bg-[#1b232c]/88 shadow-2xl backdrop-blur-2xl transition-transform md:static md:my-4 md:ml-4 md:translate-x-0 ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-[120%]"
+          className={`fixed inset-y-3 left-3 z-30 flex flex-col rounded-3xl border border-white/15 bg-[#1b232c]/88 shadow-2xl backdrop-blur-2xl transition-all duration-300 md:static md:my-4 ${
+            sidebarOpen
+              ? "w-64 translate-x-0 opacity-100 md:ml-4"
+              : "w-64 -translate-x-[120%] opacity-0 md:ml-0 md:w-0 md:translate-x-0 md:overflow-hidden md:border-0 md:p-0"
           }`}
         >
           <div className="flex items-center justify-between border-b border-white/10 p-3.5">
@@ -417,69 +565,266 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              className="ml-2 rounded-xl px-2 py-1 text-xs text-slate-400 hover:text-white md:hidden"
+              className="ml-2 rounded-xl px-2 py-1 text-xs text-slate-400 hover:text-white"
+              title="Close sidebar"
             >
               ✕
             </button>
           </div>
 
-          <div className="px-4 pt-3 pb-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-            Private Chats
+          {/* Projects Section */}
+          <div className="border-b border-white/10 px-3 py-2.5">
+            <div className="mb-1.5 flex items-center justify-between px-1">
+              <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                Projects
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowNewProject((v) => !v)}
+                className="text-[11px] font-medium text-sky-300 hover:text-sky-200"
+              >
+                {showNewProject ? "Cancel" : "+ New"}
+              </button>
+            </div>
+
+            {showNewProject && (
+              <form onSubmit={createProject} className="mb-2 flex gap-1.5">
+                <input
+                  type="text"
+                  value={newProjectName}
+                  onChange={(e) => setNewProjectName(e.target.value)}
+                  placeholder="Project name..."
+                  autoFocus
+                  className="min-w-0 flex-1 rounded-xl border border-white/15 bg-slate-950/60 px-2.5 py-1 text-xs text-white placeholder-slate-400 outline-none focus:border-white/40"
+                />
+                <button
+                  type="submit"
+                  className="rounded-xl bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-900 hover:bg-slate-100"
+                >
+                  Add
+                </button>
+              </form>
+            )}
+
+            <div className="flex flex-col gap-0.5">
+              <button
+                type="button"
+                onClick={() => setActiveProjectId(null)}
+                className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition ${
+                  activeProjectId === null
+                    ? "bg-white/15 font-medium text-white"
+                    : "text-slate-300 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                <span>💬</span>
+                <span className="truncate">All Chats</span>
+              </button>
+              {projects.map((proj) => (
+                <div
+                  key={proj.id}
+                  onClick={() => setActiveProjectId(proj.id)}
+                  className={`group flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-xs transition ${
+                    activeProjectId === proj.id
+                      ? "bg-white/15 font-medium text-white"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span>📁</span>
+                    <span className="truncate">{proj.name}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => deleteProject(proj.id, e)}
+                    className="ml-1 hidden shrink-0 text-slate-400 hover:text-red-300 group-hover:inline-flex"
+                    title="Delete project"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-2.5 pb-2">
-            {chats.length === 0 ? (
-              <p className="px-2 py-6 text-center text-xs text-slate-400">
-                No conversations yet
-              </p>
-            ) : (
-              <div className="flex flex-col gap-1">
-                {chats.map((chat) => {
-                  const isActive = activeChatId === chat.id;
-                  return (
-                    <div
-                      key={chat.id}
-                      onClick={() => selectChat(chat.id)}
-                      className={`group flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs transition ${
-                        isActive
-                          ? "bg-white/15 font-medium text-white"
-                          : "text-slate-300 hover:bg-white/10 hover:text-white"
-                      }`}
-                    >
+          {/* Pinned & Recent Chats */}
+          <div className="flex-1 overflow-y-auto px-2.5 py-2">
+            {(() => {
+              const filtered = activeProjectId
+                ? chats.filter((c) => c.project_id === activeProjectId)
+                : chats;
+              const pinned = filtered.filter((c) => c.is_pinned);
+              const recent = filtered.filter((c) => !c.is_pinned);
+
+              if (filtered.length === 0) {
+                return (
+                  <p className="px-2 py-6 text-center text-xs text-slate-400">
+                    {activeProjectId
+                      ? "No chats in this project"
+                      : "No conversations yet"}
+                  </p>
+                );
+              }
+
+              const renderChatRow = (chat: ChatThread) => {
+                const isActive = activeChatId === chat.id;
+                return (
+                  <div
+                    key={chat.id}
+                    onClick={() => selectChat(chat.id)}
+                    className={`group flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs transition ${
+                      isActive
+                        ? "bg-white/15 font-medium text-white"
+                        : "text-slate-300 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      {chat.is_pinned && (
+                        <span className="shrink-0 text-[10px]">📌</span>
+                      )}
                       <span className="truncate">{chat.title}</span>
+                    </span>
+                    <div className="ml-1.5 flex shrink-0 items-center gap-1 opacity-0 transition group-hover:opacity-100">
+                      <button
+                        type="button"
+                        onClick={(e) => togglePin(chat, e)}
+                        className="rounded p-0.5 text-[11px] text-slate-400 hover:text-sky-300"
+                        title={chat.is_pinned ? "Unpin chat" : "Pin chat"}
+                      >
+                        📌
+                      </button>
                       <button
                         type="button"
                         onClick={(e) => deleteChat(chat.id, e)}
-                        className="ml-2 hidden shrink-0 rounded p-0.5 text-slate-400 hover:text-red-300 group-hover:inline-flex"
+                        className="rounded p-0.5 text-slate-400 hover:text-red-300"
                         title="Delete chat"
                       >
                         ✕
                       </button>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  </div>
+                );
+              };
+
+              return (
+                <div className="space-y-3">
+                  {pinned.length > 0 && (
+                    <div>
+                      <div className="px-1.5 pb-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                        Pinned
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        {pinned.map(renderChatRow)}
+                      </div>
+                    </div>
+                  )}
+                  {recent.length > 0 && (
+                    <div>
+                      <div className="px-1.5 pb-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                        {activeProjectId ? "Project Chats" : "Recent"}
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        {recent.map(renderChatRow)}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
-          <div className="border-t border-white/10 p-3.5">
-            <div className="flex items-center gap-2.5">
+          {/* Account & Logout Footer */}
+          <div className="border-t border-white/10 p-3">
+            <button
+              type="button"
+              onClick={() => setAccountOpen(true)}
+              className="flex w-full items-center gap-2.5 rounded-2xl p-1.5 text-left transition hover:bg-white/10"
+            >
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-900">
                 {userInitial}
               </div>
-              <p className="min-w-0 flex-1 truncate text-xs text-slate-300">
-                {user.email}
-              </p>
-            </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-white">
+                  Account
+                </p>
+                <p className="truncate text-[10px] text-slate-400">
+                  {user.email}
+                </p>
+              </div>
+              <span className="text-xs text-slate-400">›</span>
+            </button>
             <button
               type="button"
               onClick={signOut}
-              className="mt-2.5 w-full rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs text-slate-300 transition hover:bg-white/15 hover:text-white"
+              className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs text-slate-300 transition hover:bg-white/15 hover:text-white"
             >
-              Sign out
+              Logout
             </button>
           </div>
         </aside>
+      )}
+
+      {/* Account Modal */}
+      {accountOpen && user && (
+        <div
+          onClick={() => setAccountOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#121822]/95 p-6 text-slate-100 shadow-2xl backdrop-blur-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h2 className="text-sm font-semibold text-white">Account</h2>
+              <button
+                type="button"
+                onClick={() => setAccountOpen(false)}
+                className="text-xs text-slate-400 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-4 flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-base font-bold text-slate-900">
+                {userInitial}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-white">
+                  {user.email}
+                </p>
+                <p className="text-[11px] text-emerald-400">
+                  Authorized Team Member
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
+                <div className="text-lg font-semibold text-white">
+                  {chats.length}
+                </div>
+                <div className="text-[11px] text-slate-400">Private Chats</div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
+                <div className="text-lg font-semibold text-white">
+                  {projects.length}
+                </div>
+                <div className="text-[11px] text-slate-400">Projects</div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAccountOpen(false);
+                signOut();
+              }}
+              className="mt-5 w-full rounded-2xl bg-white py-2.5 text-xs font-semibold text-slate-900 transition hover:bg-slate-200"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Main Centered Stage */}
@@ -490,8 +835,9 @@ export default function Home() {
             {HAS_SUPABASE && user && (
               <button
                 type="button"
-                onClick={() => setSidebarOpen(true)}
-                className="rounded-full border border-white/20 bg-[#1b232c]/80 px-3 py-1.5 text-xs text-white backdrop-blur-xl md:hidden"
+                onClick={() => setSidebarOpen((v) => !v)}
+                className="rounded-full border border-white/20 bg-[#1b232c]/80 px-3 py-1.5 text-xs text-white shadow-lg backdrop-blur-xl transition hover:border-white/40 hover:bg-[#1b232c]"
+                title="Toggle chat menu"
               >
                 ☰
               </button>
