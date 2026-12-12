@@ -13,11 +13,11 @@ export async function GET(request: Request) {
     if (!error && data.user) {
       if (!isEmailAllowed(data.user.email)) {
         await supabase.auth.signOut();
-        return NextResponse.redirect(`${origin}/?error=unauthorized`);
+        return NextResponse.redirect(`${origin}/desk?error=unauthorized`);
       }
-      return NextResponse.redirect(`${origin}/`);
+      return NextResponse.redirect(`${origin}/desk`);
     }
   }
 
-  return NextResponse.redirect(`${origin}/?error=auth_failed`);
+  return NextResponse.redirect(`${origin}/desk?error=auth_failed`);
 }
