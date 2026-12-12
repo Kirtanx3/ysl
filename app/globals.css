@@ -57,7 +57,7 @@ footer.rail { border-bottom:0; }
 .ice-sculpt-bg h1 { font:800 3rem/1 var(--display); letter-spacing:-.03em; color:var(--blue); }
 .desk-heading { margin-bottom:18px; }
 .desk-cover-link { display:inline-block; margin-top:16px; font:.76rem var(--mono); color:var(--blue); text-decoration:underline; }
-.desk-gate { background:linear-gradient(90deg,var(--sheet) 47%,transparent 76%),url("/hero-antinous.webp") right center / auto 100% no-repeat,var(--sheet); }
+.desk-gate { background:#103890 url("/login-towers.jpg") center / cover no-repeat; }
 @media(max-width:760px) {
   .rail { min-height:56px; }
   .wordmark span { display:none; }
@@ -68,6 +68,5 @@ footer.rail { border-bottom:0; }
   .portrait-image { height:clamp(280px,82vw,440px); }
   .entries article+article { border-left:0; border-top:1px solid; }
   .colophon { gap:20px; }
-  .desk-gate { background:var(--sheet); }
   .catalog-count { font-size:.55rem; }
 }

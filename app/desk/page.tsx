@@ -285,7 +285,9 @@ export default function Home() {
 
   async function signOut() {
     if (!supabase) return;
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) return;
+    window.location.replace("/login");
     setUser(null);
     setChats([]);
     setActiveChatId(null);

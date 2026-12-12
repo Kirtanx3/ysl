@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import AccessGate from "./access-gate";
 
 const rooms = [
   { numeral: "I", title: "The Forum", label: "Conversation", art: "chariot", note: "Arjuna and Krishna in conversation on a chariot", detail: ["Arjuna turns to Krishna with a question.", "Bring yours to the conversation.", "Ask again from a different angle."] },
@@ -8,7 +9,7 @@ const rooms = [
 ];
 
 export default function Cover() {
-  return <main className="atlas" id="top">
+  return <AccessGate><main className="atlas" id="top">
     <header className="rail">
       <a className="wordmark" href="#top"><b aria-hidden="true">Y</b> YSL AI<span> / STUDIO</span></a>
       <nav aria-label="Main navigation"><a href="#index">Index ↓</a><Link href="/desk">Workspace ↗</Link></nav>
@@ -39,5 +40,5 @@ export default function Cover() {
         <a href="https://kirtanx3.vercel.app/">More from Kirtan Devs ↗</a></div>
     </section>
     <footer className="rail"><small>YSL AI &nbsp; / &nbsp; THE ROMAN EDITION</small><a href="#top">Back to top ↑</a></footer>
-  </main>;
+  </main></AccessGate>;
 }
