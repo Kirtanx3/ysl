@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 const marks = ["∑","÷","∫","Δ","×","√","±","∞","∂","≠","π","∇","∏","≈","θ","λ","∝","−","+","∴","∅","⊕","√x","Δt","∫dx","x²","∑","÷","×","±","π","∞","≡","∂","∇","+"];
 export default function MathField() {
-  return <><label className="play-math"><input type="checkbox"/> Play FX</label><div aria-hidden="true" className="math-field">
+  return <div aria-hidden="true" className="math-field">
     <style>{`.math-field {
   position:fixed; inset:0; overflow:hidden; pointer-events:none;
   user-select:none; z-index:0;
@@ -29,12 +29,6 @@ export default function MathField() {
   12% {transform:translateX(4px);clip-path:inset(40% 0 41%)}
 }
 @media(max-width:600px){.math-field span:nth-child(3n){display:none}.math-field span{font-size:27px!important}}
-.play-math {display:none}
-@media(prefers-reduced-motion:reduce){
-  .atlas .play-math,.desk-gate .play-math {display:flex;align-items:center;gap:8px;position:fixed;right:16px;bottom:16px;z-index:20;background:#1717de;color:white;font:700 13px monospace;padding:10px 16px;cursor:pointer;border-bottom:3px solid cyan}
-  .play-math:not(:has(input:checked)) + .math-field span,.play-math:not(:has(input:checked)) + .math-field b::after{animation:none}
-  .play-math:not(:has(input:checked)) + .math-field b::after{display:none}
-}
 `}</style>{marks.map((symbol,i) => <span key={i} style={{
       left: (4 + (i%6)*17 + ((i*13)%9)-4 + (i%6===0?3:0))+"%",
       top: (7 + Math.floor(i/6)*17 + (i*7)%11-5)+"%",
@@ -42,5 +36,5 @@ export default function MathField() {
       "--phase": -(i*1.73)+"s", "--speed": (7+i%7)+"s",
       "--drift": (i%2?1:-1)*(12+i%23)+"px"
     } as CSSProperties}><b data-mark={symbol}>{symbol}</b></span>)}
-  </div></>
+  </div>
 }

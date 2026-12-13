@@ -129,16 +129,11 @@ footer.rail { border-bottom:0; }
   70% { clip-path: inset(42% 0 52%); transform: translateX(var(--shift)); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .cyber-glitch { text-shadow: 1px 0 #ff36897a, -1px 0 #00dede99; }
+.cyber-glitch { text-shadow: 1px 0 #ff36897a, -1px 0 #00dede99; }
   .actions a:is(:hover,:focus-visible), .ice-sculpt-bg button:is(:hover,:focus-visible) {
     box-shadow: -3px 2px #00caca, 3px -2px #ff3689;
   }
   .portrait:hover img { filter: drop-shadow(4px 0 #ff3689) drop-shadow(-4px 0 cyan); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cyber-glitch[data-text]::before,.cyber-glitch[data-text]::after {display:none}
-}
 
 
 .rail nav .launch:hover {color:white;text-decoration:none}
