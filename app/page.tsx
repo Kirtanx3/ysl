@@ -1,3 +1,4 @@
+import MathField from "./math-field";
 import Image from "next/image";
 import Link from "next/link";
 import AccessGate from "./access-gate";
@@ -9,15 +10,15 @@ const rooms = [
 ];
 
 export default function Cover() {
-  return <AccessGate><main className="atlas" id="top">
+  return <AccessGate><main className="atlas" id="top"><MathField/>
     <header className="rail">
-      <a className="wordmark" href="#top"><b aria-hidden="true">Y</b> YSL AI<span> / STUDIO</span></a>
-      <nav aria-label="Main navigation"><a href="#index">Index ↓</a><Link href="/desk">Workspace ↗</Link></nav>
+      <a className="wordmark" href="#top"><b aria-hidden="true" className="cyber-glitch" data-text="Y">Y</b> YSL AI<span> / STUDIO</span></a>
+      <nav aria-label="Main navigation" style={{alignItems:"stretch"}}><a className="launch" href="#index">Index <span>↓</span></a><Link className="launch" href="/desk">Workspace <span>↗</span></Link></nav>
     </header>
     <section className="spread" aria-labelledby="headline">
       <div className="intro">
         <p className="folio"><i/> KIRTAN DEVS &nbsp; / &nbsp; INTERFACE SERIES</p>
-        <h1 id="headline">A FORUM<br/>FOR <em>CURIOUS</em><br/>MINDS<span>.</span></h1>
+        <h1 id="headline">A FORUM<br/>FOR <em className="cyber-glitch" data-text="CURIOUS">CURIOUS</em><br/>MINDS<span>.</span></h1>
         <p className="intro-text">An AI workspace for thinking out loud. Ask a question, collect your threads, and come back to the ideas that stick.</p>
         <div className="actions"><Link className="launch" href="/desk">Open workspace <span>↗</span></Link><a className="index-link" href="#index">Explore the index ↓</a></div>
       </div>

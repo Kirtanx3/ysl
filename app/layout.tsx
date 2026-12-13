@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import ClickGlitch from "./click-glitch";
 
 export const metadata: Metadata = {
   title: "YSL AI",
@@ -12,7 +13,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className="h-full antialiased"
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col"><ClickGlitch/>{children}</body>
     </html>
   );
 }

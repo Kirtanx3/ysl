@@ -10,7 +10,7 @@ body { margin:0; background:var(--sheet); color:var(--ink); font-family:Arial,He
 .wordmark { display:inline-flex; align-items:center; gap:8px; font:800 1.55rem var(--display); }
 .wordmark b { padding:0 8px; background:var(--blue); color:white; }
 .wordmark span,.folio,.collection small,.catalog-count,.portrait figcaption,.plate-id { font:700 .67rem/1.5 var(--mono); letter-spacing:.09em; }
-.rail nav { display:flex; gap:clamp(15px,4vw,60px); }
+.rail nav { display:flex; align-items:center; gap:clamp(15px,4vw,60px); }
 .rail a:hover,.index-link:hover { color:var(--blue); text-decoration:underline; }
 .spread { display:grid; grid-template-columns:1.15fr 1fr; gap:4%; padding:clamp(22px,3vw,46px) 0; border-bottom:2px solid; }
 .intro { align-self:center; padding-left:clamp(4px,2vw,36px); }
@@ -84,3 +84,64 @@ footer.rail { border-bottom:0; }
   .colophon { gap:20px; }
   .catalog-count { font-size:.55rem; }
 }
+/* Match data-text to the visible text. Use on short, plain-text labels. */
+.cyber-glitch {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  --cyan: #46fff3;
+  --pink: #ff3689;
+}
+.cyber-glitch[data-text]::before,
+.cyber-glitch[data-text]::after {
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  pointer-events: none;
+  color: var(--cyan);
+  --shift: .055em;
+  clip-path: inset(50% 0);
+  animation: cyber-cut 5s steps(1,end) infinite;
+}
+.cyber-glitch[data-text]::after {
+  color: var(--pink);
+  --shift: -.055em;
+  animation-delay: 60ms;
+  animation-direction: normal;
+}
+.cyber-glitch:is(:hover,:focus-visible)::before,
+.cyber-glitch:is(:hover,:focus-visible)::after {
+  animation-name: cyber-response;
+  animation-duration: 360ms;
+  animation-iteration-count: 1;
+}
+@keyframes cyber-cut {
+  0%, 3%, 8%, 100% { clip-path: inset(50% 0); }
+  4% { clip-path: inset(22% 0 62%); transform: translateX(var(--shift)); }
+  5% { clip-path: inset(63% 0 28%); transform: translateX(calc(-1 * var(--shift))); }
+  7% { clip-path: inset(45% 0 51%); transform: translateX(var(--shift)); }
+}
+@keyframes cyber-response {
+  0%,100% { clip-path: inset(50% 0); }
+  10% { clip-path: inset(18% 0 57%); transform: translateX(var(--shift)); }
+  40% { clip-path: inset(65% 0 22%); transform: translateX(calc(-2 * var(--shift))); }
+  70% { clip-path: inset(42% 0 52%); transform: translateX(var(--shift)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cyber-glitch { text-shadow: 1px 0 #ff36897a, -1px 0 #00dede99; }
+  .actions a:is(:hover,:focus-visible), .ice-sculpt-bg button:is(:hover,:focus-visible) {
+    box-shadow: -3px 2px #00caca, 3px -2px #ff3689;
+  }
+  .portrait:hover img { filter: drop-shadow(4px 0 #ff3689) drop-shadow(-4px 0 cyan); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cyber-glitch[data-text]::before,.cyber-glitch[data-text]::after {display:none}
+}
+
+
+.rail nav .launch:hover {color:white;text-decoration:none}
+@media(max-width:600px){.rail nav .launch{gap:5px;padding:10px 8px;white-space:nowrap}.rail nav{gap:10px}}
+
+.rail nav .launch {line-height:17px}
