@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-type Provider = "google" | "linkedin_oidc";
+type Provider = "google" | "custom:linkedin";
 
 function GoogleMark() {
   return (
@@ -46,7 +46,6 @@ export default function SignIn() {
         provider,
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
-          ...(provider === "linkedin_oidc" ? { scopes: "openid profile email" } : {}),
         },
       });
       if (!error) return;
@@ -66,9 +65,9 @@ export default function SignIn() {
           <GoogleMark />
           {busy === "google" ? "Opening Google…" : "Continue with Google"}
         </button>
-        <button type="button" className="launch launch-brand disabled:opacity-60" disabled={disabled} onClick={() => signIn("linkedin_oidc")}>
+        <button type="button" className="launch launch-brand disabled:opacity-60" disabled={disabled} onClick={() => signIn("custom:linkedin")}>
           <LinkedInMark />
-          {busy === "linkedin_oidc" ? "Opening LinkedIn…" : "Continue with LinkedIn"}
+          {busy === "custom:linkedin" ? "Opening LinkedIn…" : "Continue with LinkedIn"}
         </button>
       </div>
       {!configured && <p className="mt-3 text-sm">Sign-in isn’t configured on this installation.</p>}
