@@ -24,8 +24,8 @@ export default function PrivacyPage() {
         <h2>What we collect</h2>
         <ul>
           <li>
-            <strong>Account details</strong> from your sign-in provider (Google or
-            LinkedIn): name, email address and profile picture.
+            <strong>Account details</strong> from your sign-in provider (Google):
+            name, email address and profile picture.
           </li>
           <li>
             <strong>Your content</strong>: chat threads, messages and titles you
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
         <h2>Sharing</h2>
         <p>
           Data is not sold, rented or shared for advertising. It is processed
-          only by the service providers listed above (Supabase, Google, LinkedIn,
+          only by the service providers listed above (Supabase, Google,
           Vercel) to operate the app.
         </p>
       </section>
